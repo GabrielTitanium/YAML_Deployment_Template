@@ -1,0 +1,98 @@
+trigger: none
+pr: none
+
+variables:
+- group: <VariableGroup1>
+- group: <VariableGroup2>
+#- group: <OptionalVariableGroup>
+
+- name: agentName
+  value: '<agentName>'
+- name: pipelineWorkspace
+  value: '<pipelineWorkspace>'
+- name: downloadPath
+  value: '<downloadPath>'
+- name: API_URL
+  value: '<API_URL>'
+- name: base_url
+  value: '<base_url>'
+- name: ClinicKey
+  value: '<ClinicKey>'
+- name: CustomerPackagesXmlReferencePath
+  value: '<CustomerPackagesXmlReferencePath>'
+- name: CustomerPackagesUploadScriptPath
+  value: '<CustomerPackagesUploadScriptPath>'
+- name: destinationPath
+  value: '<destinationPath>'
+- name: ServerInstance
+  value: '<ServerInstance>'
+- name: admin_username
+  value: '<admin_username>'
+- name: admin_password
+  value: '<admin_password>'
+- name: databaseName
+  value: '<databaseName>'
+- name: BackupDirectory
+  value: '<BackupDirectory>'
+- name: BackupFileName
+  value: '<BackupFileName>'
+- name: databaseUserName
+  value: '<databaseUserName>'
+- name: databasePassword
+  value: '<databasePassword>'
+- name: organization
+  value: '<organization>'
+- name: project
+  value: '<project>'
+- name: variableGroupId
+  value: '<variableGroupId>'
+- name: msAzurePATGroupVariables
+  value: '<msAzurePATGroupVariables>'
+- name: webAppPool
+  value: '<webAppPool>'
+
+resources:
+  pipelines:
+    - pipeline: <PipelineAlias>  # Alias for the referenced pipeline
+      project: <ProjectName>     # The project where the pipeline exists
+      source: "<PipelineName>"   # The actual pipeline name
+      #trigger:
+        #tags:
+        #- <TagName>             # Only trigger if the run includes this tag
+stages:
+  - stage: <DeployApprovalStage>
+    displayName: <DeployApprovalDisplayName>
+    jobs:
+    - deployment: <DeploymentName>
+      displayName: <DeploymentDisplayName>
+      environment: '<EnvironmentName>'   # Triggers Approvals & checks
+      pool:
+        name: <PoolName>
+        demands: 'agent.name -equals $(agentName)'
+        cancelTimeoutInMinutes: <TimeoutMinutes>
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+            - script: echo "<DeployMessage>"
+
+  - stage: <BackupDatabaseStage>
+    displayName: <BackupStageDisplayName>
+    jobs:
+      - job: <BackupDatabaseJobName>
+        pool:
+          name: <PoolName>
+          demands: 'agent.name -equals $(agentName)'
+        steps:
+          - task: PowerShell@2
+            displayName: "BackupDB Script"
+            inputs:
+              filePath: "$(Build.SourcesDirectory)/BackupDB.ps1"
+              arguments: >
+                -ServerInstance "$(ServerInstance)"
+                -DatabaseName "$(databaseName)"
+                -BackupDirectory "$(BackupDirectory)"
+                -BackupFileName "$(BackupFileName)"
+                -DatabaseUserName "$(databaseUserName)"
+                -DatabasePassword "$(databasePassword)"
+              failOnStderr: true
